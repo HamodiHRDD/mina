@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
+<title>MINA</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f4f1ea;color:#1f2a30;text-align:center}
+main{max-width:420px;margin:0 auto;padding:20px 16px}
+h1{font-size:22px;margin:8px 0 16px}
+label{display:block;font-size:17px;margin:14px 0 6px}
+.code{display:flex;direction:ltr;align-items:center;justify-content:center;gap:8px;font-size:30px;font-weight:bold}
+input{font-size:30px;padding:10px;border:2px solid #8a9aa0;border-radius:10px;text-align:center;background:#fff;color:#1f2a30}
+#code{width:180px;letter-spacing:4px} #table{width:140px}
+button{width:100%;font-size:21px;font-weight:bold;padding:15px;margin-top:16px;border:0;border-radius:12px;background:#1d4e5f;color:#fff}
+button.second{background:#fff;color:#1d4e5f;border:2px solid #1d4e5f}
+button:disabled{opacity:.5}
+#box{margin-top:18px;padding:18px;border-radius:12px;font-size:19px;line-height:1.5}
+#box b{font-size:25px;display:block}
+.good{background:#d9f0dd}.bad{background:#f8d9d6}.warn{background:#fbecc4}
+[hidden]{display:none!important}
+</style></head><body><main>
+<h1>كود مينا · קוד מינה</h1>
+<label for="code">اكتبوا ال 5 أرقام · הקלידו 5 ספרות</label>
+<div class="code"><span>MINA-</span><input id="code" inputmode="numeric" autocomplete="off" maxlength="5"></div>
+<button id="check">افحص · בדיקה</button>
+<div id="box" role="status" hidden></div>
+<div id="useArea" hidden>
+<label for="table">رقم الطاولة · מספר שולחן</label>
+<input id="table" inputmode="numeric" autocomplete="off" maxlength="10">
+<button id="use">استعملوا الكود · מימוש הקוד</button>
+</div>
+<button id="again" class="second" hidden>كود جديد · קוד נוסף</button>
+</main>
+<script>
+var API = 'https://script.google.com/macros/s/AKfycbzfPt5w0VzNjtWTBo8bjIr50sAGf1IwoMCBdY-FmUJbDlmaVv8EtkSWboRDZR7J3c6m/exec';
+// The key is after # in the link, so it never reaches the server that hosts this page.
+var KEY = (location.hash.match(/k=([\w-]+)/) || [])[1] || '';
+var $ = function (id) { return document.getElementById(id); };
+var current = '', force = false, busy = false, USE = $('use').textContent;
+function show(id, on) { $(id).hidden = !on; }
+function box(kind, title, lines) {
+  var b = $('box'); b.className = kind; b.textContent = '';
+  var t = document.createElement('b'); t.textContent = title; b.appendChild(t);
+  (lines || []).filter(Boolean).forEach(function (x) { var d = document.createElement('div'); d.textContent = x; b.appendChild(d); });
+  show('box', true);
+}
+function offerLines(r) {
+  if (r.offer === 'M5') return ['حلو واحد للطاولة · קינוח אחד לשולחן', r.dessert, 'MINA-AD'];
+  return ['كوكتيل مينا بدون كحول: ' + r.drinks + ' · קוקטייל מינה ללא אלכוהול: ' + r.drinks,
+    r.forTwo ? 'بس لطاولة لشخصين · רק לשולחן לשניים' : '', 'MINA-AD'];
+}
+function call(body, done) {
+  if (busy) return;
+  busy = true; $('check').disabled = $('use').disabled = true;
+  body.k = KEY;
+  // credentials: 'omit' = no Google account goes along, so it can't matter who is signed in.
+  // A plain text body keeps the browser from asking the script a question it can't answer.
+  fetch(API, { method: 'POST', credentials: 'omit', redirect: 'follow', body: JSON.stringify(body) })
+    .then(function (r) { return r.json(); })
+    .catch(function () { return { result: 'error' }; })
+    .then(function (r) { busy = false; $('check').disabled = $('use').disabled = false; done(r); });
+}
+function render(r) {
+  show('useArea', false); show('again', true); force = false; $('use').textContent = USE;
+  if (r.result === 'valid') {
+    box('good', 'الكود صالح · הקוד תקף', ['شوفوا الكود بمحادثة الواتساب مع مينا · בקשו לראות את הקוד בצ׳אט עם מינה'].concat(offerLines(r), r.until ? ['لحد · עד ' + r.until] : []));
+    show('useArea', true); $('table').focus();
+  } else if (r.result === 'done') box('good', 'تم · בוצע', offerLines(r).concat(['طاولة · שולחן ' + r.table]));
+  else if (r.result === 'used') box('bad', 'الكود مستعمل · הקוד כבר נוצל', [r.usedAt, r.table ? 'طاولة · שולחן ' + r.table : '']);
+  else if (r.result === 'expired') box('bad', 'الكود خلص وقته · פג תוקף הקוד', [r.until]);
+  else if (r.result === 'blocked') box('warn', 'اليوم الأكواد ما بتمشي · היום הקודים לא תקפים', [r.until ? 'الكود صالح لحد · הקוד תקף עד ' + r.until : '']);
+  else if (r.result === 'clash') {
+    box('warn', 'الطاولة أخذت عرض · השולחן כבר קיבל הטבה', ['إذا ناس جداد، كملوا · אם אלה סועדים חדשים, אפשר להמשיך']);
+    force = true; $('use').textContent = 'ناس جداد، كملوا · סועדים חדשים, להמשיך'; show('useArea', true);
+  } else if (r.result === 'needtable') { box('warn', 'اكتبوا رقم الطاولة · הקלידו מספר שולחן'); show('useArea', true); $('table').focus(); }
+  else if (r.result === 'badlink') box('bad', 'الرابط قديم · הקישור לא בתוקף', ['اسألوا المدير · פנו למנהל']);
+  else if (r.result === 'unknown') box('bad', 'الكود مش موجود · הקוד לא קיים', ['افحصوا الأرقام · בדקו את הספרות']);
+  // After a lost connection the code may already be used, so checking again is the safe step.
+  else box('warn', 'ما زبط · לא הצליח', ['افحصوا الكود كمان مرة · בדקו את הקוד שוב']);
+}
+$('check').onclick = function () { current = $('code').value; $('table').value = ''; call({ do: 'check', code: current }, render); };
+$('use').onclick = function () {
+  if (!$('table').value.trim()) { $('table').focus(); return; }
+  call({ do: 'use', code: current, table: $('table').value, force: force }, render);
+};
+$('code').oninput = function () { show('box', false); show('useArea', false); };
+$('code').onkeydown = function (e) { if (e.key === 'Enter') $('check').click(); };
+$('table').oninput = function () { if (force) { force = false; $('use').textContent = USE; } };
+$('again').onclick = function () { $('code').value = ''; show('box', false); show('useArea', false); show('again', false); $('code').focus(); };
+$('code').focus();
+</script></body></html>
