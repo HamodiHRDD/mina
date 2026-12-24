@@ -46,9 +46,7 @@ function box(kind, title, lines) {
   show('box', true);
 }
 function offerLines(r) {
-  if (r.offer === 'M5') return ['حلو واحد للطاولة · קינוח אחד לשולחן', r.dessert, 'MINA-AD'];
-  return ['كوكتيل مينا بدون كحول: ' + r.drinks + ' · קוקטייל מינא ללא אלכוהול: ' + r.drinks,
-    r.forTwo ? 'بس لطاولة لشخصين · רק לשולחן לשניים' : '', 'MINA-AD'];
+  return [r.offer === 'M5' ? 'حلو واحد للطاولة · קינוח אחד לשולחן' : 'صحن مقبلات واحد للطاولة · מנה ראשונה אחת לשולחן', r.dish || r.dessert, 'MINA-AD'];
 }
 function plain(t) { return String(t).replace(/[\u0660-\u0669]/g, function (d) { return d.charCodeAt(0) - 0x0660; }).trim().replace(/^0+(?=\d)/, '').toLowerCase(); }
 function sameTable(a, b) { return plain(a) === plain(b); }
