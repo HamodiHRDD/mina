@@ -37,7 +37,7 @@ var API = 'https://script.google.com/macros/s/AKfycbzfPt5w0VzNjtWTBo8bjIr50sAGf1
 // The key is after # in the link, so it never reaches the server that hosts this page.
 var KEY = (location.hash.match(/k=([\w-]+)/) || [])[1] || '';
 var $ = function (id) { return document.getElementById(id); };
-var current = '', force = false, busy = false, USE = $('use').textContent;
+var current = '', force = false, busy = false, lost = null, USE = $('use').textContent;
 function show(id, on) { $(id).hidden = !on; }
 function box(kind, title, lines) {
   var b = $('box'); b.className = kind; b.textContent = '';
@@ -50,16 +50,24 @@ function offerLines(r) {
   return ['كوكتيل مينا بدون كحول: ' + r.drinks + ' · קוקטייל מינא ללא אלכוהול: ' + r.drinks,
     r.forTwo ? 'بس لطاولة لشخصين · רק לשולחן לשניים' : '', 'MINA-AD'];
 }
+function plain(t) { return String(t).replace(/[\u0660-\u0669]/g, function (d) { return d.charCodeAt(0) - 0x0660; }).trim().replace(/^0+(?=\d)/, '').toLowerCase(); }
+function sameTable(a, b) { return plain(a) === plain(b); }
 function call(body, done) {
   if (busy) return;
   busy = true; $('check').disabled = $('use').disabled = true;
   body.k = KEY;
   // credentials: 'omit' = no Google account goes along, so it can't matter who is signed in.
   // A plain text body keeps the browser from asking the script a question it can't answer.
-  fetch(API, { method: 'POST', credentials: 'omit', redirect: 'follow', body: JSON.stringify(body) })
+  var stop = new AbortController(), timer = setTimeout(function () { stop.abort(); }, 25000);
+  fetch(API, { method: 'POST', credentials: 'omit', redirect: 'follow', body: JSON.stringify(body), signal: stop.signal })
     .then(function (r) { return r.json(); })
     .catch(function () { return { result: 'error' }; })
-    .then(function (r) { busy = false; $('check').disabled = $('use').disabled = false; done(r); });
+    .then(function (r) {
+      clearTimeout(timer);
+      // The connection dropped while using a code: if the check now shows it used at that same table, it was this waiter.
+      if (body.do === 'use') lost = r.result === 'error' ? { code: body.code, table: body.table, at: Date.now() } : null;
+      else if (r.result === 'used' && lost && lost.code === body.code && sameTable(lost.table, r.table) && Date.now() - lost.at < 600000) r.result = 'done';
+      busy = false; $('check').disabled = $('use').disabled = false; done(r); });
 }
 function render(r) {
   show('useArea', false); show('again', true); force = false; $('use').textContent = USE;
