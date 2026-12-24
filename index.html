@@ -20,7 +20,7 @@ button:disabled{opacity:.5}
 .good{background:#d9f0dd}.bad{background:#f8d9d6}.warn{background:#fbecc4}
 [hidden]{display:none!important}
 </style></head><body><main>
-<h1>كود مينا · קוד מינה</h1>
+<h1>كود مينا · קוד מינא</h1>
 <label for="code">اكتبوا ال 5 أرقام · הקלידו 5 ספרות</label>
 <div class="code"><span>MINA-</span><input id="code" inputmode="numeric" autocomplete="off" maxlength="5"></div>
 <button id="check">افحص · בדיקה</button>
@@ -47,7 +47,7 @@ function box(kind, title, lines) {
 }
 function offerLines(r) {
   if (r.offer === 'M5') return ['حلو واحد للطاولة · קינוח אחד לשולחן', r.dessert, 'MINA-AD'];
-  return ['كوكتيل مينا بدون كحول: ' + r.drinks + ' · קוקטייל מינה ללא אלכוהול: ' + r.drinks,
+  return ['كوكتيل مينا بدون كحول: ' + r.drinks + ' · קוקטייל מינא ללא אלכוהול: ' + r.drinks,
     r.forTwo ? 'بس لطاولة لشخصين · רק לשולחן לשניים' : '', 'MINA-AD'];
 }
 function call(body, done) {
@@ -64,7 +64,7 @@ function call(body, done) {
 function render(r) {
   show('useArea', false); show('again', true); force = false; $('use').textContent = USE;
   if (r.result === 'valid') {
-    box('good', 'الكود صالح · הקוד תקף', ['شوفوا الكود بمحادثة الواتساب مع مينا · בקשו לראות את הקוד בצ׳אט עם מינה'].concat(offerLines(r), r.until ? ['لحد · עד ' + r.until] : []));
+    box('good', 'الكود صالح · הקוד תקף', ['شوفوا الكود بمحادثة الواتساب مع مينا · בקשו לראות את הקוד בצ׳אט עם מינא'].concat(offerLines(r), r.until ? ['لحد · עד ' + r.until] : []));
     show('useArea', true); $('table').focus();
   } else if (r.result === 'done') box('good', 'تم · בוצע', offerLines(r).concat(['طاولة · שולחן ' + r.table]));
   else if (r.result === 'used') box('bad', 'الكود مستعمل · הקוד כבר נוצל', [r.usedAt, r.table ? 'طاولة · שולחן ' + r.table : '']);
