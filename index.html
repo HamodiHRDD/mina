@@ -18,6 +18,7 @@ button:disabled{opacity:.5}
 #box{margin-top:18px;padding:18px;border-radius:12px;font-size:19px;line-height:1.5}
 #box b{font-size:25px;display:block}
 .good{background:#d9f0dd}.bad{background:#f8d9d6}.warn{background:#fbecc4}
+.trial{background:#1f2a30;color:#fff;border-radius:8px;padding:6px;margin-bottom:10px;font-weight:bold}
 [hidden]{display:none!important}
 </style></head><body><main>
 <h1>كود مينا · קוד מינא</h1>
@@ -46,12 +47,28 @@ function box(kind, title, lines) {
   show('box', true);
 }
 function offerLines(r) {
-  return [r.offer === 'M5' ? 'حلو واحد للطاولة · קינוח אחד לשולחן' : 'صحن مقبلات واحد للطاولة · מנה ראשונה אחת לשולחן', r.dish || r.dessert, 'MINA-AD'];
+  return [r.offer === 'M5' ? 'حلو واحد للطاولة · קינוח אחד לשולחן' : 'صحن مقبلات واحد للطاولة · מנה ראשונה אחת לשולחן', r.dish || r.dessert, 'طابيت · טאביט: ' + (r.offer === 'M5' ? 'MINA-AD' : 'MINA-STARTER')];
 }
 function plain(t) { return String(t).replace(/[\u0660-\u0669]/g, function (d) { return d.charCodeAt(0) - 0x0660; }).trim().replace(/^0+(?=\d)/, '').toLowerCase(); }
 function sameTable(a, b) { return plain(a) === plain(b); }
+// Practice codes for staff training. Real codes start at 10000, so no guest ever has one.
+// They are answered here on the phone: nothing is sent or saved, and reloading the page resets them.
+var PRACTICE = { '00001': { offer: 'M5' }, '00002': { offer: 'M11' } };
+function practice(body) {
+  var code = String(body.code).replace(/[\u0660-\u0669]/g, function (d) { return d.charCodeAt(0) - 0x0660; }).trim(), p = PRACTICE[code];
+  if (!p) return null;
+  var r = { offer: p.offer, practice: true, result: 'valid' };
+  if (p.table) { r.result = 'used'; r.usedAt = p.at; r.table = p.table; return r; }
+  if (body.do !== 'use') return r;
+  var other = Object.keys(PRACTICE).some(function (k) { return k !== code && PRACTICE[k].table && sameTable(PRACTICE[k].table, body.table); });
+  if (other && !body.force) { r.result = 'clash'; return r; }
+  p.table = r.table = body.table.trim(); p.at = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); r.result = 'done';
+  return r;
+}
 function call(body, done) {
   if (busy) return;
+  var trial = practice(body);
+  if (trial) { done(trial); return; }
   busy = true; $('check').disabled = $('use').disabled = true;
   body.k = KEY;
   // credentials: 'omit' = no Google account goes along, so it can't matter who is signed in.
@@ -84,6 +101,7 @@ function render(r) {
   else if (r.result === 'unknown') box('bad', 'الكود مش موجود · הקוד לא קיים', ['افحصوا الأرقام · בדקו את הספרות']);
   // After a lost connection the code may already be used, so checking again is the safe step.
   else box('warn', 'ما زبط · לא הצליח', ['افحصوا الكود كمان مرة · בדקו את הקוד שוב']);
+  if (r.practice) { var d = document.createElement('div'); d.className = 'trial'; d.textContent = 'تدريب، مش كود زبون · תרגול, לא קוד של אורח'; $('box').insertBefore(d, $('box').firstChild); }
 }
 $('check').onclick = function () { current = $('code').value; $('table').value = ''; call({ do: 'check', code: current }, render); };
 $('use').onclick = function () {
