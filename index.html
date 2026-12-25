@@ -87,7 +87,7 @@ function call(body, done) {
 function render(r) {
   show('useArea', false); show('again', true); force = false; $('use').textContent = USE;
   if (r.result === 'valid') {
-    box('good', 'الكود صالح · הקוד תקף', ['شوفوا الكود بمحادثة الواتساب مع مينا · בקשו לראות את הקוד בצ׳אט עם מינא'].concat(offerLines(r), r.until ? ['لحد · עד ' + r.until] : []));
+    box('good', 'الكود صالح · הקוד תקף', ['شوفوا الكود بمحادثة الواتساب مع مينا · בקשו לראות את הקוד בצ׳אט עם מינא', 'بس إذا طلبوا أكل · רק אם הזמינו אוכל'].concat(offerLines(r), r.until ? ['لحد · עד ' + r.until] : []));
     show('useArea', true); $('table').focus();
   } else if (r.result === 'done') box('good', 'تم · בוצע', offerLines(r).concat(['طاولة · שולחן ' + r.table]));
   else if (r.result === 'used') box('bad', 'الكود مستعمل · הקוד כבר נוצל', [r.usedAt, r.table ? 'طاولة · שולחן ' + r.table : '']);
