@@ -11,12 +11,16 @@ h1{font-size:22px;margin:8px 0 16px}
 label{display:block;font-size:17px;margin:14px 0 6px}
 .code{display:flex;direction:ltr;align-items:center;justify-content:center;gap:8px;font-size:30px;font-weight:bold}
 input{font-size:30px;padding:10px;border:2px solid #8a9aa0;border-radius:10px;text-align:center;background:#fff;color:#1f2a30}
-#code{width:180px;letter-spacing:4px} #table{width:140px}
+#code{width:180px;letter-spacing:4px}
+.note{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:16px}
+.note label{margin:0;font-size:15px;color:#55646b;line-height:1.35}
+#table{width:84px;font-size:18px;padding:7px;border-width:1px}
 button{width:100%;font-size:21px;font-weight:bold;padding:15px;margin-top:16px;border:0;border-radius:12px;background:#1d4e5f;color:#fff}
 button.second{background:#fff;color:#1d4e5f;border:2px solid #1d4e5f}
 button:disabled{opacity:.5}
 #box{margin-top:18px;padding:18px;border-radius:12px;font-size:19px;line-height:1.5}
 #box b{font-size:25px;display:block}
+#box .small{font-size:15px;color:#55646b;margin-top:6px}
 .good{background:#d9f0dd}.bad{background:#f8d9d6}.warn{background:#fbecc4}
 .trial{background:#1f2a30;color:#fff;border-radius:8px;padding:6px;margin-bottom:10px;font-weight:bold}
 [hidden]{display:none!important}
@@ -27,8 +31,8 @@ button:disabled{opacity:.5}
 <button id="check">افحص · בדיקה</button>
 <div id="box" role="status" hidden></div>
 <div id="useArea" hidden>
-<label for="table">رقم الطاولة · מספר שולחן</label>
-<input id="table" inputmode="numeric" autocomplete="off" maxlength="10">
+<div class="note"><label for="table">رقم الطاولة، مش ضروري<br>מספר שולחן, לא חובה</label>
+<input id="table" inputmode="numeric" autocomplete="off" maxlength="10"></div>
 <button id="use">استعملوا الكود · מימוש הקוד</button>
 </div>
 <button id="again" class="second" hidden>كود جديد · קוד נוסף</button>
@@ -38,17 +42,19 @@ var API = 'https://script.google.com/macros/s/AKfycbzfPt5w0VzNjtWTBo8bjIr50sAGf1
 // The key is after # in the link, so it never reaches the server that hosts this page.
 var KEY = (location.hash.match(/k=([\w-]+)/) || [])[1] || '';
 var $ = function (id) { return document.getElementById(id); };
-var current = '', force = false, busy = false, lost = null, USE = $('use').textContent;
+var current = '', busy = false, lost = null;
 function show(id, on) { $(id).hidden = !on; }
 function box(kind, title, lines) {
   var b = $('box'); b.className = kind; b.textContent = '';
   var t = document.createElement('b'); t.textContent = title; b.appendChild(t);
-  (lines || []).filter(Boolean).forEach(function (x) { var d = document.createElement('div'); d.textContent = x; b.appendChild(d); });
+  (lines || []).filter(Boolean).forEach(function (x) { var d = document.createElement('div'); var note = typeof x === 'object'; d.textContent = note ? x.note : x; if (note) d.className = 'small'; b.appendChild(d); });
   show('box', true);
 }
 function offerLines(r) {
   return [r.offer === 'M5' ? 'حلو واحد للطاولة · קינוח אחד לשולחן' : 'صحن مقبلات واحد للطاولة · מנה ראשונה אחת לשולחן', r.dish || r.dessert, 'طابيت · טאביט: ' + (r.offer === 'M5' ? 'MINA-AD' : 'MINA-STARTER')];
 }
+// The table is only a note: shown small, and '-' means the waiter left it empty.
+function tableNote(t) { return t && t !== '-' ? { note: 'طاولة · שולחן ' + t } : ''; }
 function plain(t) { return String(t).replace(/[\u0660-\u0669]/g, function (d) { return d.charCodeAt(0) - 0x0660; }).trim().replace(/^0+(?=\d)/, '').toLowerCase(); }
 function sameTable(a, b) { return plain(a) === plain(b); }
 // Practice codes for staff training. Real codes start at 10000, so no guest ever has one.
@@ -60,9 +66,7 @@ function practice(body) {
   var r = { offer: p.offer, practice: true, result: 'valid' };
   if (p.table) { r.result = 'used'; r.usedAt = p.at; r.table = p.table; return r; }
   if (body.do !== 'use') return r;
-  var other = Object.keys(PRACTICE).some(function (k) { return k !== code && PRACTICE[k].table && sameTable(PRACTICE[k].table, body.table); });
-  if (other && !body.force) { r.result = 'clash'; return r; }
-  p.table = r.table = body.table.trim(); p.at = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); r.result = 'done';
+  p.table = r.table = body.table; p.at = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); r.result = 'done';
   return r;
 }
 function call(body, done) {
@@ -85,18 +89,14 @@ function call(body, done) {
       busy = false; $('check').disabled = $('use').disabled = false; done(r); });
 }
 function render(r) {
-  show('useArea', false); show('again', true); force = false; $('use').textContent = USE;
+  show('useArea', false); show('again', true);
   if (r.result === 'valid') {
     box('good', 'الكود صالح · הקוד תקף', ['شوفوا الكود بمحادثة الواتساب مع مينا · בקשו לראות את הקוד בצ׳אט עם מינא', 'بس إذا طلبوا أكل · רק אם הזמינו אוכל'].concat(offerLines(r), r.until ? ['لحد · עד ' + r.until] : []));
-    show('useArea', true); $('table').focus();
-  } else if (r.result === 'done') box('good', 'تم · בוצע', offerLines(r).concat(['طاولة · שולחן ' + r.table]));
-  else if (r.result === 'used') box('bad', 'الكود مستعمل · הקוד כבר נוצל', [r.usedAt, r.table ? 'طاولة · שולחן ' + r.table : '']);
+    show('useArea', true); $('code').blur();
+  } else if (r.result === 'done') box('good', 'تم · בוצע', offerLines(r).concat([tableNote(r.table)]));
+  else if (r.result === 'used') box('bad', 'الكود مستعمل · הקוד כבר נוצל', [r.usedAt, tableNote(r.table)]);
   else if (r.result === 'expired') box('bad', 'الكود خلص وقته · פג תוקף הקוד', [r.until]);
   else if (r.result === 'blocked') box('warn', 'اليوم الأكواد ما بتمشي · היום הקודים לא תקפים', [r.until ? 'الكود صالح لحد · הקוד תקף עד ' + r.until : '']);
-  else if (r.result === 'clash') {
-    box('warn', 'الطاولة أخذت عرض · השולחן כבר קיבל הטבה', ['إذا ناس جداد، كملوا · אם אלה סועדים חדשים, אפשר להמשיך']);
-    force = true; $('use').textContent = 'ناس جداد، كملوا · סועדים חדשים, להמשיך'; show('useArea', true);
-  } else if (r.result === 'needtable') { box('warn', 'اكتبوا رقم الطاولة · הקלידו מספר שולחן'); show('useArea', true); $('table').focus(); }
   else if (r.result === 'badlink') box('bad', 'الرابط قديم · הקישור לא בתוקף', ['اسألوا المدير · פנו למנהל']);
   else if (r.result === 'unknown') box('bad', 'الكود مش موجود · הקוד לא קיים', ['افحصوا الأرقام · בדקו את הספרות']);
   // After a lost connection the code may already be used, so checking again is the safe step.
@@ -105,12 +105,12 @@ function render(r) {
 }
 $('check').onclick = function () { current = $('code').value; $('table').value = ''; call({ do: 'check', code: current }, render); };
 $('use').onclick = function () {
-  if (!$('table').value.trim()) { $('table').focus(); return; }
-  call({ do: 'use', code: current, table: $('table').value, force: force }, render);
+  // Only the code decides. The script wants some table text, so an empty box goes as '-',
+  // and force tells it not to compare tables or guests.
+  call({ do: 'use', code: current, table: $('table').value.trim() || '-', force: true }, render);
 };
 $('code').oninput = function () { show('box', false); show('useArea', false); };
 $('code').onkeydown = function (e) { if (e.key === 'Enter') $('check').click(); };
-$('table').oninput = function () { if (force) { force = false; $('use').textContent = USE; } };
 $('again').onclick = function () { $('code').value = ''; show('box', false); show('useArea', false); show('again', false); $('code').focus(); };
 $('code').focus();
 </script></body></html>
